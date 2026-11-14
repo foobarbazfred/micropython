@@ -134,12 +134,13 @@ ISR に値を読み込む。
 - `pins`, `x`, `y`, `null`, `isr`, `osr`
 
 読み込み前に ISR をシフトして空き領域を作る。  
-シフト方向は `@asm_pio(in_shiftdir=...)` で指定。
+シフト方向は `@asm_pio(in_shiftdir=...)` で指定。<br>
+in_とアンダースコアが付いているのは予約語のinと区別するため。
 
 ---
 
 ## `out(dst, bitcount)`
-OSR の値を出力する（32bit 固定）。
+指定されたビット幅分、OSRをシフトして値を取得、指定された移動先に書き込む（書き込みデータのビット幅は32bit固定）。
 
 `dst` には以下が指定可能：
 
@@ -148,9 +149,9 @@ OSR の値を出力する（32bit 固定）。
 例:
 
 ```pio
-out(pins, 1)
-out(pc, 32)
-out(exec, 32)
+out(pins, 1)   # OSRを1bitシフトし、得られた値(1bit値)をpinsに書き込む
+out(pc, 32)   # OSRを32bitシフトし、得られた値(32bit値)をpcに書き込む
+out(exec, 16)  # OSRを16bitシフトし、得られた値(16bit値)をexecに書き込む
 ```
 
 ---
