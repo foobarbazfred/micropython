@@ -1,4 +1,4 @@
-# Using CMOS Cameras
+# Using CMOS Image Sensor (CMOS Camera)
 
 By connecting a CMOS camera to a microcontroller, you can handle images. Cameras that can be connected to microcontrollers include several popular models.
 
