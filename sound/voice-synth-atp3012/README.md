@@ -1,5 +1,7 @@
 # 音声合成LSI;　AquesTalk pico LSI (ATP3012)による発話
 
+音声合成LSI「AquesTalk pico LSI」を用いることで手軽に音声合成が可能です。ATP3012シリーズとATP3011シリーズの２種類が発売されており、ATP3012シリーズの(ATP3012R5-PU/AU)をテストしました。ATP3012の制御は、UART/I2C/SPIのいずれかが使用可能です。本動作例ではUARTで接続しています。
+
 ### 回路図
 
 <img src="assets/schematics-voice-synth-atp3012.png" width=80%>
