@@ -21,3 +21,8 @@ speech.chime()
 speech.speech("o'nseino,te'sutodesu.")
 speech.speech("tada'ima,ji'soku <NUMK VAL=100>kirome'-torudesu.")
 ```
+
+### 参考資料
+- Data Sheet 音声合成LSI「AquesTalk pico LSI」ATP3012
+  - https://www.a-quest.com/archive/manual/atp3012_datasheet.pdf
+
