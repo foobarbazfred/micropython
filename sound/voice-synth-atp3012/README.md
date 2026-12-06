@@ -1,4 +1,4 @@
-# 音声合成LSI　ATP3012による発話
+# 音声合成LSI;　AquesTalk pico LSI (ATP3012)による発話
 
 ### 回路図
 
