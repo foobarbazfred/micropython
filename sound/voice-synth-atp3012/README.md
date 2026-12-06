@@ -6,7 +6,7 @@
 
 ### ATP3012用ドライバ
 ATP3012はシリアルで制御できます。制御用ドライバは以下
-- file: [src/](src/)
+- file: [src/speechsynth.py](src/speechsynth.py)
 
 ### テストプログラム
 ```
