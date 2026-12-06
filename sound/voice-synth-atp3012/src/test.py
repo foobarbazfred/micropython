@@ -1,5 +1,5 @@
 #
-# Test program for a speech synth IC ATP3012
+# Test program for a speech synth LSI; ATP3012
 #
 import speechsynth
 
