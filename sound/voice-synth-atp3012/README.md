@@ -13,7 +13,7 @@ ATP3012はシリアルで制御できます。制御用ドライバは以下
 ### テストプログラム
 ```
 #
-# Test program for a speech synth IC ATP3012
+# Test program for a speech synth LSI; ATP3012
 #
 import speechsynth
 
