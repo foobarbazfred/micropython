@@ -4,6 +4,10 @@
 
 <img src="assets/schematics-voice-synth-atp3012.png" width=80%>
 
+### ATP3012用ドライバ
+ATP3012はシリアルで制御できます。制御用ドライバは以下
+- file: [src/](src/)
+
 ### テストプログラム
 ```
 
