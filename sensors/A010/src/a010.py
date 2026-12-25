@@ -1,5 +1,6 @@
 #
-# driver module for Sipeed MaixSense A010 
+# driver module for 
+# Sipeed MaixSense-A010 Development
 # specifications:
 #     https://wiki.sipeed.com/hardware/en/maixsense/maixsense-a010/at_command_en.html
 #
@@ -24,6 +25,12 @@ class A010:
         self.debug = False
         _ = self.receive_response()  # dummy read for read any messages
 
+    def set_debug_mode(self, true_or_false):
+        self.debug = true_or_false
+
+    def get_debug_mode(self):
+        return self.debug
+
     def receive_response(self):
         if self.uart.any() == 0:
             return None
@@ -37,17 +44,38 @@ class A010:
     def get_ISP_status(self):
         (val, ok_ng) = self._send_get_command('ISP')
         if ok_ng != 'OK':
-             print('Error NG Response')
+             print('Error; NG Response')
              return None
         if val == '0':
              return 'STOP ISP'
         elif val == '1':
              return 'LAUNCH ISP'
 
+    def set_ISP(self, value):
+        if value not in ('stop', 'launch'):
+             print(f'Error, not supported value {value}')
+             return None             
+
+        if value == 'stop':
+             param = 0
+        elif value == 'launch':
+             param = 1
+        else:
+             print(f'Error, not supported value {value}')
+             return None             
+
+        ok_ng = self._send_set_command('ISP', param)
+        if ok_ng != 'OK':
+             print('Error; NG Response')
+             return None
+        time.sleep(3)
+        _ = self.receive_response()   # dummy read for boot message
+        return self.get_ISP_status()
+
     def get_BINN_status(self):
         (val, ok_ng) = self._send_get_command('BINN')
         if ok_ng != 'OK':
-             print('Error NG Response')
+             print('Error; NG Response')
              return None
         if val == '1':
              return '1x1 BINN'
@@ -68,15 +96,16 @@ class A010:
 
         ok_ng = self._send_set_command('BINN', value)
         if ok_ng != 'OK':
-             print('Error NG Response')
+             print('Error; NG Response')
              return None
+        _ = self.receive_response()   # dummy read for change BINN
         return self.get_BINN_status()
 
 
     def get_DISP_status(self):
         (val_str, ok_ng) = self._send_get_command('DISP')
         if ok_ng != 'OK':
-             print('Error NG Response')
+             print('Error; NG Response')
              return None
         if val_str == '0':
              return 'all off'
@@ -95,7 +124,7 @@ class A010:
     def get_BAUD_status(self):
         (val_str, ok_ng) = self._send_get_command('BAUD')
         if ok_ng != 'OK':
-             print('Error NG Response')
+             print('Error; NG Response')
              return None
         val = int(val_str)
         if val >= 0 and val <= 8:
@@ -107,7 +136,7 @@ class A010:
     def get_UNIT_value(self):
         (val_str, ok_ng) = self._send_get_command('UNIT')
         if ok_ng != 'OK':
-             print('Error NG Response')
+             print('Error; NG Response')
              return None
         val = int(val_str)
         if val >= 0 and val <= 9:
@@ -122,7 +151,7 @@ class A010:
     def get_FPS_value(self):
         (val_str, ok_ng) = self._send_get_command('FPS')
         if ok_ng != 'OK':
-             print('Error NG Response')
+             print('Error; NG Response')
              return None
         val = int(val_str)
         if val >= 1 and val <= 19:
@@ -134,7 +163,7 @@ class A010:
     def get_ANTIMMI_state(self):
         (val_str, ok_ng) = self._send_get_command('ANTIMMI')
         if ok_ng != 'OK':
-             print('Error NG Response')
+             print('Error; NG Response')
              return None
         val = int(val_str)
         if val == -1:
@@ -155,9 +184,13 @@ class A010:
             print('Internal Error, unknown command type')
             return None
         cmd_str = f'AT+{type}?\r'
+        if self.debug:
+            print('send:', cmd_str)
         self.uart.write(cmd_str)
         time.sleep(0.5)
         response = self.receive_response()
+        if self.debug:
+            print('response:', response)
         ret_val, ok_ng = self._parse_response(response,type)
         return ret_val, ok_ng
 
@@ -166,19 +199,21 @@ class A010:
             print('Internal Error, unknown command type')
             return None
         cmd_str = f'AT+{type}={value}\r'
+        if self.debug:
+            print('send:', cmd_str)
         self.uart.write(cmd_str)
         time.sleep(0.5)
         response = self.receive_response()
-        print('response', response)
-        (ok_ng, _) = response.split('\r\n')           
+        if self.debug:
+            print('response:', response)
+        (ok_ng, *_) = response.split('\r\n')  # ok?? may be buggy coding
         return ok_ng
 
     def _parse_response(self, response, type):
         if type in response:
-           (_ , ret_response ) = response.split(f'+{type}=')
-           (ret_value, ok_ng, _) = ret_response.split('\r\n')           
+           (*_ , ret_response ) = response.split(f'+{type}=')
+           (ret_value, ok_ng, *_) = ret_response.split('\r\n')           
            return ret_value, ok_ng
-
 
 #
 # test
@@ -199,5 +234,5 @@ def main():
     print(a010.set_BINN(4))
 
 if __name__ == '__main__':
-   main()
+    main()
 
