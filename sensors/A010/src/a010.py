@@ -41,6 +41,11 @@ class A010:
             print('received:', received_list)
         return ''.join(received_list)
 
+    def restart_ISP(self):
+        val = self.set_ISP('stop')
+        val = self.set_ISP('launch')
+        return val
+
     def get_ISP_status(self):
         (val, ok_ng) = self._send_get_command('ISP')
         if ok_ng != 'OK':
@@ -148,6 +153,21 @@ class A010:
             print('Error in UNIT setting')
             return None
 
+    def set_UNIT(self, value):
+        # check parameter
+        if value >= 0 and value <=9:  
+             pass   # collect value range
+        else:
+             print(f'Error, not supported value {value}')
+             return None             
+
+        ok_ng = self._send_set_command('UNIT', value)
+        if ok_ng != 'OK':
+             print('Error; NG Response')
+             return None
+        _ = self.receive_response()   # dummy read for change BINN
+        return self.get_UNIT_value()
+
     def get_FPS_value(self):
         (val_str, ok_ng) = self._send_get_command('FPS')
         if ok_ng != 'OK':
@@ -216,7 +236,7 @@ class A010:
            return ret_value, ok_ng
 
 #
-# test
+# A010 test
 #
 
 def main():
@@ -224,6 +244,7 @@ def main():
     uart0 = UART(0, baudrate=A010_UART_SPEED, bits=8, tx=Pin(16),rx=Pin(17))
     a010 = A010(uart0)
 
+    print(a010.restart_ISP())
     print(a010.get_ISP_status())
     print(a010.get_BINN_status())
     print(a010.get_DISP_status())
@@ -232,6 +253,7 @@ def main():
     print(a010.get_FPS_value())
     print(a010.get_ANTIMMI_state())
     print(a010.set_BINN(4))
+    print(a010.set_UNIT(9))
 
 if __name__ == '__main__':
     main()
