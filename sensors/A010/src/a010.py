@@ -13,6 +13,11 @@ CMD_TYPES = ('ISP', 'BINN', 'DISP', 'BAUD', 'UNIT', 'FPS', 'ANTIMMI')
 BAUD_TABLE={ 0 : 9600, 1 : 57600, 2 : 115200, 3 : 230400,
              4 : 460800, 5 : 921600, 6 : 1000000, 7 : 2000000,
              8 : 3000000, }
+
+DISP_FLAG_LCD = 1<<0
+DISP_FLAG_USB = 1<<1
+DISP_FLAG_UART = 1<<2
+
 #
 # class for A010 Sensor
 #
@@ -20,6 +25,7 @@ class A010:
 
     def __init__(self, uart):
         self.uart = uart
+        self.disp_mode = 1   #    (uart << 2) | (usb << 1) | (lcd << 0)  (default : LCD ON)
         self.debug = False
         _ = self.receive_response()  # dummy read for read any messages
 
@@ -106,23 +112,66 @@ class A010:
 
 
     def get_DISP_status(self):
-        (val_str, ok_ng) = self._send_get_command('DISP')
+
+       if self.disp_mode & DISP_FLAG_UART:  # if uart is under display(output)
+            disp_mode = self.disp_mode
+       else:
+            (val_str, ok_ng) = self._send_get_command('DISP')
+            if ok_ng != 'OK':
+                 print('Error; NG Response')
+                 return None
+            disp_mode = int(val_str)
+
+       targets = []
+       if disp_mode & DISP_FLAG_LCD:
+            targets.append('lcd')
+       if disp_mode & DISP_FLAG_USB:
+            targets.append('usb')
+       if disp_mode & DISP_FLAG_UART:
+            targets.append('uart')
+
+       if targets == []:
+            return 'display all off'
+       else:
+            return ', '.join(targets) + ' display on'
+
+    # switch output measurement
+    # target:  'lcd' | 'usb' | 'uart'  
+    # on_off:  True or False
+    #
+    def set_DISP(self, target, on_off):
+
+        # check parameter
+        if target not in ('lcd','usb','uart',):
+            print(f'Error, not supported target: {target}')
+            return None             
+        if not isinstance(on_off, bool):
+            print(f'Error, argument of on_off is not bool type')
+            return None             
+
+        if target == 'lcd':
+            flag = DISP_FLAG_LCD
+            mask = ~DISP_FLAG_LCD
+        elif target == 'usb':
+            flag = DISP_FLAG_USB
+            mask = ~DISP_FLAG_USB
+        elif target == 'uart':
+            flag = DISP_FLAG_UART
+            mask = ~DISP_FLAG_UART
+        else:
+            print(f'Error, not supported target: {target}')
+            return None             
+
+        if on_off:  #  is True:
+            self.disp_mode |= flag          
+        else:
+            self.disp_mode &= mask
+
+        ok_ng = self._send_set_command('DISP', self.disp_mode)
         if ok_ng != 'OK':
              print('Error; NG Response')
              return None
-        if val_str == '0':
-             return 'all off'
-        else:
-            targets = []
-            val = int(val_str)
-            if val & 0x1:
-                targets.append('lcd')
-            if val & 0x2:
-                targets.append('usb')
-            if val & 0x4:
-                targets.append('uart')
-            return ', '.join(targets) + ' display on'
-
+        return self.get_DISP_status()
 
     def get_BAUD_status(self):
         (val_str, ok_ng) = self._send_get_command('BAUD')
@@ -152,6 +201,7 @@ class A010:
             return None
 
     def set_UNIT(self, value):
+
         # check parameter
         if value >= 0 and value <=9:  
              pass   # collect value range
@@ -233,14 +283,25 @@ class A010:
            (ret_value, ok_ng, *_) = ret_response.split('\r\n')           
            return ret_value, ok_ng
 
+
+
+
+
 #
 # A010 test
 #
-from machine import UART
-from machine import Pin
+
+a010 = None
+
 def main():
 
-    uart0 = UART(0, baudrate=A010_UART_SPEED, bits=8, tx=Pin(16), rx=Pin(17))
+    from machine import UART
+    from machine import Pin
+
+    global a010
+
+    print('start to A010 Sensor and a driver')
+    uart0 = UART(0, baudrate=A010_UART_SPEED, bits=8, tx=Pin(16),rx=Pin(17))
     a010 = A010(uart0)
 
     print(a010.restart_ISP())
@@ -253,7 +314,16 @@ def main():
     print(a010.get_ANTIMMI_state())
     print(a010.set_BINN(4))
     print(a010.set_UNIT(9))
+    print(a010.set_DISP('lcd', False))
+    print(a010.get_DISP_status())
+    print(a010.set_DISP('lcd', True))
+    print(a010.get_DISP_status())
 
 if __name__ == '__main__':
     main()
 
+
+
+#
+#
+#
