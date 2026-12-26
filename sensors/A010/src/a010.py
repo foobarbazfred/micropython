@@ -5,8 +5,6 @@
 #     https://wiki.sipeed.com/hardware/en/maixsense/maixsense-a010/at_command_en.html
 #
 
-from machine import UART
-from machine import Pin
 import time
 
 A010_UART_SPEED = 115200
@@ -238,10 +236,11 @@ class A010:
 #
 # A010 test
 #
-
+from machine import UART
+from machine import Pin
 def main():
 
-    uart0 = UART(0, baudrate=A010_UART_SPEED, bits=8, tx=Pin(16),rx=Pin(17))
+    uart0 = UART(0, baudrate=A010_UART_SPEED, bits=8, tx=Pin(16), rx=Pin(17))
     a010 = A010(uart0)
 
     print(a010.restart_ISP())
