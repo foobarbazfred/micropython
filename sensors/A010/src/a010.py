@@ -291,14 +291,10 @@ class A010:
 # A010 test
 #
 
-a010 = None
-
 def main():
 
     from machine import UART
     from machine import Pin
-
-    global a010
 
     print('start to A010 Sensor and a driver')
     uart0 = UART(0, baudrate=A010_UART_SPEED, bits=8, tx=Pin(16),rx=Pin(17))
@@ -321,8 +317,6 @@ def main():
 
 if __name__ == '__main__':
     main()
-
-
 
 #
 #
