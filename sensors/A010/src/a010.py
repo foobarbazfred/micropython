@@ -18,6 +18,8 @@ DISP_FLAG_LCD = 1<<0
 DISP_FLAG_USB = 1<<1
 DISP_FLAG_UART = 1<<2
 
+MAX_IMG_TRY_COUNT=10
+
 #
 # class for A010 Sensor
 #
@@ -110,6 +112,26 @@ class A010:
         _ = self.receive_response()   # dummy read for change BINN
         return self.get_BINN_status()
 
+
+    def is_DISP_target(self, target):
+        if target not in ('lcd','usb','uart',):
+            print(f'Error, not supported target: {target}')
+            return None             
+
+        if target == 'lcd':
+            flag = DISP_FLAG_LCD
+        elif target == 'usb':
+            flag = DISP_FLAG_USB
+        elif target == 'uart':
+            flag = DISP_FLAG_UART
+        else:
+            print(f'Error, not supported target: {target}')
+            return None             
+
+        if self.disp_mode & flag:
+              return True
+        else:
+              return False
 
     def get_DISP_status(self):
 
@@ -228,6 +250,21 @@ class A010:
             print('Error in FPS, illegal value')
             return None
 
+    def set_FPS(self, value):
+
+        # check parameter
+        if value >= 1 and value <=19:  
+             pass   # collect value range
+        else:
+             print(f'Error, not supported value {value}')
+             return None             
+
+        ok_ng = self._send_set_command('FPS', value)
+        if ok_ng != 'OK':
+             print('Error; NG Response')
+             return None
+        return self.get_FPS_value()
+
     def get_ANTIMMI_state(self):
         (val_str, ok_ng) = self._send_get_command('ANTIMMI')
         if ok_ng != 'OK':
@@ -245,8 +282,61 @@ class A010:
             return None
 
     #
+    # get_image() supports only 25 x 25 size
+    #
+    def get_image(self):
+        if not self.is_DISP_target('uart'):
+            print('Error, uart is not DISP  ')
+            print('please set uart to DISP')
+            return None
+      
+        for _ in range(MAX_IMG_TRY_COUNT):
+            (header, length, attr, image, check, end) = self._get_image_try()
+            if end == 0xdd:
+                return (header, length, attr, image, check, end)
+        return None
+    
+
+    #
     # private methods
     #
+
+    #
+    # _get_image_try() supports only 25 x 25 size
+    #
+    def _get_image_try(self):
+        target_size = 2 + 2 + 16 + 25 * 25 + 1 + 1
+        received = []
+        data_size = 0
+    
+        # wait until sync header
+        while True:
+            if self.uart.any() > 0:
+                data = self.uart.read()
+                if data[0] == 0x00 and data[1] == 0xff:
+                    data_size += len(data)
+                    received.append(data)
+                    break
+                else:
+                    continue
+    
+        # read rest data
+        while data_size < target_size:
+            if self.uart.any() > 0:
+                data = self.uart.read()
+                data_size += len(data)
+                received.append(data)
+    
+        data = b''.join(received)
+        header = data[0:2]
+        length = (data[3] << 8) + data[2]
+        attr = data[4:4+16]
+        image = data[20:20+25*25]
+        check = data[20+25*25]
+        end = data[20+25*25+1]
+        return (header, length, attr, image, check, end)
+    
+
     def _send_get_command(self, type):
         if type not in CMD_TYPES:
             print('Internal Error, unknown command type')
@@ -284,13 +374,9 @@ class A010:
            return ret_value, ok_ng
 
 
-
-
-
 #
 # A010 test
 #
-
 def main():
 
     from machine import UART
@@ -314,9 +400,12 @@ def main():
     print(a010.get_DISP_status())
     print(a010.set_DISP('lcd', True))
     print(a010.get_DISP_status())
+    print(a010.set_FPS(1))
+    print(a010.get_FPS_value())
 
 if __name__ == '__main__':
     main()
+
 
 #
 #
