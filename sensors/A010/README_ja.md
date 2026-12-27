@@ -1,6 +1,8 @@
 # A010 Sensor
 
-
+### SiPEED A010 ToF Sensor
+外観
+<img src="" width=20%>
 
 ### install A010 driver
 ```
@@ -51,4 +53,4 @@ sensor_a010.set_DISP('uart', False)
 ### サンプルプログラム
 A010からイメージを取得してWebSocketでブラウザに送るサンプルコード
 
-<img src='assets/web_page.png' width=80%>
+<img src='assets/web_page.png' width=50%>
