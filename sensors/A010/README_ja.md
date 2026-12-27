@@ -24,6 +24,18 @@ sensor_a010.set_FPS(5)       # set 5 flames per second
 
 ```
 #### A010からイメージ取得
+画像イメージ出力先としてUARTを有効化、get_image()関数でイメージ取得、出力先としてUART無効化
 ```
-image = sensor_a010.get_image(uart_DISP_set=True)    # DISP uart auto start
+sensor_a010.set_DISP('uart', True)
+(_, length, state, image, _, _) = sensor_a010.get_image() 
+(_, length, state, image, _, _) = sensor_a010.get_image() 
+sensor_a010.set_DISP('uart', False)
+```
+
+get_image()関数実行時、uart_DISP_set=Trueを指定することで、出力先UARTを有効化、イメージ取得、出力先としてUART無効化
+
+```
+(_, length, state, image, _, _) = sensor_a010.get_image(uart_DISP_set=True)    # DISP uart auto start
+(_, length, state, image, _, _) = sensor_a010.get_image() 
+sensor_a010.set_DISP('uart', False)
 ```
