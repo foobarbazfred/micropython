@@ -47,3 +47,8 @@ sensor_a010.set_DISP('uart', False)
 depth_array = sensor_a010.get_depth_array(uart_DISP_set=True)    # DISP uart auto start
 sensor_a010.set_DISP('uart', False)
 ```
+
+### サンプルプログラム
+A010からイメージを取得してWebSocketでブラウザに送るサンプルコード
+
+<img src='assets/web_page.png' width=80%>
