@@ -59,3 +59,9 @@ A010からイメージを取得してWebSocketでブラウザに送るサンプ�
 Raspberry Pi Pico 2W 上で動作する　WebServerにブラウザから接続して、A010により計測された距離をマトリクス表示した例
 
 <img src='assets/web_page.png' width=50%>
+
+### 参考資料
+- ATコマンド仕様書
+  - https://wiki.sipeed.com/hardware/en/maixsense/maixsense-a010/at_command_en.html
+- サンプルコード
+  - https://wiki.sipeed.com/hardware/zh/maixsense/maixsense-a010/code.html
