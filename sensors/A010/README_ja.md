@@ -41,7 +41,7 @@ get_image()関数実行時、uart_DISP_set=Trueを指定することで、出力
 (_, length, state, image, _, _) = sensor_a010.get_image() 
 sensor_a010.set_DISP('uart', False)
 ```
-### A010から距離の配列取得
+#### A010から距離の配列取得
 距離計算された配列を取得 (size: 25 x 25)
 ```
 depth_array = sensor_a010.get_depth_array(uart_DISP_set=True)    # DISP uart auto start
