@@ -6,6 +6,8 @@
 <img src="assets/SiPEED-A010-Tof-Sensor.png" width=20%>
 
 ### install A010 driver
+A010用MicroPythoon版ドライバは以下
+- [drivers/a010.py](drivers/a010.py)
 ```
 import mip
 mip.install('https://raw.githubusercontent.com/foobarbazfred/micropython/refs/heads/main/sensors/A010/src/a010.py')
