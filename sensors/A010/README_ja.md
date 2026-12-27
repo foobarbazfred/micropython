@@ -9,7 +9,7 @@ mip.install('https://raw.githubusercontent.com/foobarbazfred/micropython/refs/he
 ```
 
 ### 使い方例
-#### A010の初期化
+#### A010の初期化（例）
 ```
 from machine import UART
 from machine import Pin
@@ -25,6 +25,8 @@ sensor_a010.set_FPS(5)       # set 5 flames per second
 ```
 #### A010からイメージ取得
 RAW形式の画像イメージ出力先としてUARTを有効化、get_image()関数でイメージ取得、出力先としてUART無効化
+ 
+ サイズは(size: 25 x 25)の配列、値は0 - 0xff までの範囲で表現
 ```
 sensor_a010.set_DISP('uart', True)
 (_, length, state, image, _, _) = sensor_a010.get_image() 
