@@ -53,8 +53,8 @@ sensor_a010.set_DISP('uart', False)
 
 ### サンプルプログラム
 A010からイメージを取得してWebSocketでブラウザに送るサンプルコード
-- samples/web_server.py
-- src/web_page.py
+- [samples/web_server.py](samples/web_server.py)
+- [samples/web_page.py](samples/web_page.py)
 
 Raspberry Pi Pico 2W 上で動作する　WebServerにブラウザから接続して、A010により計測された距離をマトリクス表示した例
 
