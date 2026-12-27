@@ -35,6 +35,7 @@ class A010:
         self.image_col = None
         self.image_seq_no = None
         self.a010_unit = None
+        self.a010_fps = None
 
         _ = self.receive_response()  # dummy read for read any messages
 
@@ -222,6 +223,7 @@ class A010:
              return None
         val = int(val_str)
         if val >= 0 and val <= 9:
+            self.a010_unit = val
             if val == 0:
                 return 'DEFAULT UNIT'
             else:
@@ -255,7 +257,7 @@ class A010:
              return None
         val = int(val_str)
         if val >= 1 and val <= 19:
-            self.a010_unit = val
+            self.a010_fps = val
             return f'{val} frame per second (FPS)'
         else:
             print('Error in FPS, illegal value')
@@ -274,6 +276,7 @@ class A010:
         if ok_ng != 'OK':
              print('Error; NG Response')
              return None
+        self.a010_fps = value
         return self.get_FPS_value()
 
     def get_ANTIMMI_state(self):
@@ -316,6 +319,16 @@ class A010:
                        self.image_seq_no = seq_no
                        return (header, length, attr, image, check, end)
         return None
+
+    #
+    # get_depth_array() supports only 25 x 25 size
+    # returns distance in array(25x25) distance is cm 
+    #
+    def get_depth_array(self, uart_DISP_set = False):
+        (header, length, attr, image, check, end) = self.get_image(uart_DISP_set)
+        depth_array = [[val * self.a010_unit / 10 for val in image[x : x + 25]] for x in range(0, 25 * 25, 25)]
+        return depth_array
+
 
     #
     # private methods
@@ -436,14 +449,14 @@ def main():
     print(a010.set_FPS(1))
     print(a010.get_FPS_value())
 
+    # enable measure data to uart
+    a010.set_DISP('uart', True)
+    # show depth in array
+    print(a010.get_depth_array())
+    # disable measure data to uart
+    a010.set_DISP('uart', False)
+
 if __name__ == '__main__':
     main()
-
-
-
-#
-#
-#
-
 
 
