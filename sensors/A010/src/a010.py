@@ -3,6 +3,8 @@
 # Sipeed MaixSense-A010 Development
 # specifications:
 #     https://wiki.sipeed.com/hardware/en/maixsense/maixsense-a010/at_command_en.html
+# sample codes
+#     https://wiki.sipeed.com/hardware/zh/maixsense/maixsense-a010/code.html
 #
 
 import time
@@ -29,6 +31,11 @@ class A010:
         self.uart = uart
         self.disp_mode = 1   #    (uart << 2) | (usb << 1) | (lcd << 0)  (default : LCD ON)
         self.debug = False
+        self.image_row = None
+        self.image_col = None
+        self.image_seq_no = None
+        self.a010_unit = None
+
         _ = self.receive_response()  # dummy read for read any messages
 
     def set_debug_mode(self, true_or_false):
@@ -37,15 +44,16 @@ class A010:
     def get_debug_mode(self):
         return self.debug
 
+    # not decode and return with  bytes type
     def receive_response(self):
         if self.uart.any() == 0:
             return None
         received_list = []
         while self.uart.any() > 0:
-            received_list.append(self.uart.read().decode('utf-8'))
+            received_list.append(self.uart.read())
         if self.debug:
             print('received:', received_list)
-        return ''.join(received_list)
+        return b''.join(received_list)
 
     def restart_ISP(self):
         val = self.set_ISP('stop')
@@ -235,7 +243,9 @@ class A010:
         if ok_ng != 'OK':
              print('Error; NG Response')
              return None
-        _ = self.receive_response()   # dummy read for change BINN
+
+        self.a010_unit = value
+        _ = self.receive_response()   # dummy read for UNIT setting
         return self.get_UNIT_value()
 
     def get_FPS_value(self):
@@ -245,6 +255,7 @@ class A010:
              return None
         val = int(val_str)
         if val >= 1 and val <= 19:
+            self.a010_unit = val
             return f'{val} frame per second (FPS)'
         else:
             print('Error in FPS, illegal value')
@@ -284,18 +295,27 @@ class A010:
     #
     # get_image() supports only 25 x 25 size
     #
-    def get_image(self):
+    def get_image(self, uart_DISP_set = False):
+        if uart_DISP_set:
+            self.set_DISP('uart', True)
+
         if not self.is_DISP_target('uart'):
             print('Error, uart is not DISP  ')
-            print('please set uart to DISP')
+            print('set uart to DISP')
             return None
       
         for _ in range(MAX_IMG_TRY_COUNT):
             (header, length, attr, image, check, end) = self._get_image_try()
             if end == 0xdd:
-                return (header, length, attr, image, check, end)
+                row , col, seq_no = self._parse_status_field(attr)
+                if self.image_seq_no == seq_no:
+                       continue
+                else:
+                       self.image_row = row
+                       self.image_col = col
+                       self.image_seq_no = seq_no
+                       return (header, length, attr, image, check, end)
         return None
-    
 
     #
     # private methods
@@ -335,13 +355,12 @@ class A010:
         check = data[20+25*25]
         end = data[20+25*25+1]
         return (header, length, attr, image, check, end)
-    
 
-    def _send_get_command(self, type):
-        if type not in CMD_TYPES:
+    def _send_get_command(self, cmd_type):
+        if cmd_type not in CMD_TYPES:
             print('Internal Error, unknown command type')
             return None
-        cmd_str = f'AT+{type}?\r'
+        cmd_str = f'AT+{cmd_type}?\r'
         if self.debug:
             print('send:', cmd_str)
         self.uart.write(cmd_str)
@@ -349,14 +368,14 @@ class A010:
         response = self.receive_response()
         if self.debug:
             print('response:', response)
-        ret_val, ok_ng = self._parse_response(response,type)
+        ret_val, ok_ng = self._parse_response(response,cmd_type)
         return ret_val, ok_ng
 
-    def _send_set_command(self, type, value):
-        if type not in CMD_TYPES:
+    def _send_set_command(self, cmd_type, value):
+        if cmd_type not in CMD_TYPES:
             print('Internal Error, unknown command type')
             return None
-        cmd_str = f'AT+{type}={value}\r'
+        cmd_str = f'AT+{cmd_type}={value}\r'
         if self.debug:
             print('send:', cmd_str)
         self.uart.write(cmd_str)
@@ -364,19 +383,33 @@ class A010:
         response = self.receive_response()
         if self.debug:
             print('response:', response)
-        (ok_ng, *_) = response.split('\r\n')  # ok?? may be buggy coding
-        return ok_ng
+        if b'\r\n' in response:
+            (ok_ng, *_) = response.split(b'\r\n')  # ok?? may be buggy coding
+            return ok_ng.decode()
+        else:
+            return None
 
-    def _parse_response(self, response, type):
-        if type in response:
-           (*_ , ret_response ) = response.split(f'+{type}=')
-           (ret_value, ok_ng, *_) = ret_response.split('\r\n')           
-           return ret_value, ok_ng
+    def _parse_response(self, response, cmd_type):
+        if cmd_type in response:
+           kwd_in_bytes = f'+{cmd_type}='.encode()
+           if kwd_in_bytes in response:
+               (*_ , ret_response ) = response.split(kwd_in_bytes)
+               (ret_value, ok_ng, *_) = ret_response.split(b'\r\n')           
+               return ret_value.decode(), ok_ng.decode() # convert bytes -> str
+           else: 
+               return None
 
+    #
+    # return image_row_size, image_col_size, seq_number
+    #
+    def _parse_status_field(self, status):
+        return (status[10], status[11], int.from_bytes(status[12:14], 'little'))
 
 #
 # A010 test
 #
+
+
 def main():
 
     from machine import UART
@@ -407,6 +440,10 @@ if __name__ == '__main__':
     main()
 
 
+
 #
 #
 #
+
+
+
